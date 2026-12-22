@@ -2,7 +2,9 @@
 
 **You asked for a navbar fix. Why did the tax calculation change?**
 
-[中文指南](README.zh-CN.md) · [Release downloads](https://github.com/2269368806/changescope/releases) · [Policy reference](docs/policy.md) · [GitHub Actions example](examples/pull-request.yml)
+[Try the example](https://2269368806.github.io/changescope/) · [中文指南](README.zh-CN.md) · [Release downloads](https://github.com/2269368806/changescope/releases) · [Policy reference](docs/policy.md) · [GitHub Actions example](examples/pull-request.yml)
+
+[![ChangeScope interactive example](assets/example.png)](https://2269368806.github.io/changescope/)
 
 Run one command after an AI coding session or before you open a pull request. ChangeScope checks every changed path against the task, including new files and the original paths of renames. It works locally with Python 3.10+ and Git. No model, account or runtime packages required.
 
@@ -66,3 +68,5 @@ For pre-commit, use repo `https://github.com/2269368806/changescope`, rev `v0.1.
 ChangeScope checks the resulting diff. It cannot attribute authorship, prevent writes, verify test quality or recover edits reverted before review. Binary content is skipped with a warning. The built-in credential check is a heuristic. Use a dedicated scanner for comprehensive coverage. Review policy files before running them, especially custom regular expressions. Keep PR workflows and action versions under review.
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT](LICENSE)
+
+For line-by-line notes, open your patch in [Hunkpaper](https://2269368806.github.io/hunkpaper/). Keep the portable .pyz outside your repository to avoid checking the download as an untracked file.

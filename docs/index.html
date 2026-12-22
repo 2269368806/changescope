@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Try a local, deterministic review of AI code changes. Pick a task scope, check a sample diff and copy the command for your own repository."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'"
+    />
+    <title>ChangeScope · Check AI edits before you commit</title>
+    <link rel="icon" href="data:," />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #112d2a;
+        --dull: #496663;
+        --green: #006b52;
+        --stroke: #ccdad6;
+        --mono: Consolas, "Liberation Mono", monospace;
+      }
+      body {
+        max-width: 1180px;
+        width: 90%;
+        margin: 0 auto;
+        background: #f7f8f3;
+        color: var(--ink);
+        font:
+          16px/1.5 "Segoe UI",
+          Arial,
+          "Microsoft YaHei",
+          sans-serif;
+      }
+      a {
+        color: var(--green);
+        text-decoration: none;
+        font-weight: 600;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      nav,
+      .brand,
+      .row,
+      .meter,
+      .terminaltop,
+      .buttons,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      nav {
+        padding: 24px 0;
+        border-bottom: 1px solid var(--stroke);
+        font-size: 14px;
+      }
+      .brand {
+        gap: 10px;
+        margin-right: auto;
+        font-weight: 730;
+        font-size: 23px;
+        letter-spacing: -0.85px;
+      }
+      button {
+        font: inherit;
+        border: 0;
+        cursor: pointer;
+        color: var(--green);
+        background: none;
+        font-weight: 600;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #4790f9;
+        outline-offset: 4px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 1fr 1.1fr;
+        align-items: center;
+        gap: 5%;
+        margin: clamp(45px, 7vw, 98px) 0 60px;
+      }
+      .tag {
+        color: var(--green);
+        font: 600 12px var(--mono);
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+      }
+      .tag:before {
+        content: "";
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        background: #0c9768;
+        border-radius: 50%;
+        margin-right: 10px;
+      }
+      h1 {
+        font-size: clamp(42px, 5vw, 73px);
+        line-height: 1.03;
+        letter-spacing: -0.054em;
+        margin: 24px 0;
+      }
+      h1 em {
+        color: var(--green);
+        font-style: normal;
+      }
+      .lead {
+        font-size: 18px;
+        max-width: 450px;
+        color: var(--dull);
+        margin-bottom: 30px;
+      }
+      .primary,
+      .secondary {
+        display: inline-block;
+        border-radius: 8px;
+        padding: 13px 19px;
+        border: 1px solid var(--green);
+        font-size: 14px;
+        text-align: center;
+      }
+      .primary {
+        background: var(--green);
+        color: white;
+      }
+      .secondary {
+        border-color: #acc3ba;
+      }
+      .caption {
+        font: 13px var(--mono);
+        color: var(--dull);
+        margin-top: 20px;
+      }
+      .demo {
+        border-radius: 19px;
+        overflow: hidden;
+        border: 1px solid var(--stroke);
+        background: white;
+        box-shadow: 0 18px 50px #2449320d;
+      }
+      .top {
+        padding: 25px 27px 15px;
+      }
+      .meter {
+        justify-content: space-between;
+        margin-bottom: 6px;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 0;
+        letter-spacing: -0.35px;
+      }
+      .badge {
+        font-weight: 650;
+        font-size: 12px;
+        padding: 5px 10px;
+        border-radius: 6px;
+        background: #fde5e0;
+        color: #a33320;
+      }
+      .badge.ok {
+        background: #d6f5e7;
+        color: #006747;
+      }
+      .sub {
+        font-size: 14px;
+        color: var(--dull);
+        margin: 7px 0 18px;
+      }
+      .row {
+        padding: 14px 0;
+        gap: 10px;
+        cursor: pointer;
+        border-top: 1px solid #e3eae7;
+        flex-wrap: wrap;
+      }
+      .row input {
+        accent-color: var(--green);
+        height: 17px;
+        width: 17px;
+        margin: 0 3px 0 0;
+      }
+      .row strong {
+        font: 600 14px var(--mono);
+        overflow-wrap: anywhere;
+      }
+      .row small {
+        font: 12px var(--mono);
+        margin-left: auto;
+        color: var(--dull);
+      }
+      .row input:not(:checked) + strong {
+        color: #a33320;
+      }
+      .row input:not(:checked) ~ small {
+        color: #a33320;
+      }
+      .terminal {
+        padding: 22px 27px;
+        background: #122e29;
+        color: #edfff8;
+      }
+      .terminaltop {
+        justify-content: space-between;
+        color: #b5cfc5;
+        font: 12px var(--mono);
+        margin-bottom: 13px;
+      }
+      .terminal button {
+        color: #a8efc4;
+        border: 1px solid #476d60;
+        font:
+          600 12px "Segoe UI",
+          sans-serif;
+        padding: 5px 12px;
+        border-radius: 5px;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font: 14px/1.65 var(--mono);
+        margin: 0;
+      }
+      #result {
+        margin-top: 15px;
+        color: #ffb198;
+        font: 13px/1.6 var(--mono);
+      }
+      #result.ok {
+        color: #a2efc3;
+      }
+      footer {
+        padding: 22px 0;
+        border-top: 1px solid var(--stroke);
+        justify-content: space-between;
+        color: var(--dull);
+        font-size: 14px;
+        flex-wrap: wrap;
+      }
+      footer a {
+        white-space: nowrap;
+      }
+      html[lang="zh"] h1 {
+        line-height: 1.2;
+        font-size: clamp(39px, 4.3vw, 62px);
+      }
+      @media (max-width: 890px) {
+        main {
+          display: block;
+          max-width: 620px;
+          margin: 35px auto;
+        }
+        .demo {
+          margin-top: 32px;
+        }
+        .buttons {
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+        .brand {
+          font-size: 19px;
+        }
+        .lead {
+          font-size: 16px;
+        }
+        .row strong {
+          font-size: 13px;
+        }
+        .row small {
+          font-size: 11px;
+        }
+        .top,
+        .terminal {
+          padding: 19px;
+        }
+        .top {
+          padding-bottom: 6px;
+        }
+        nav {
+          gap: 9px;
+        }
+        .brand svg {
+          width: 28px;
+        }
+        .primary,
+        .secondary {
+          padding: 11px 13px;
+        }
+        .caption {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <div class="brand">
+        <svg
+          width="35"
+          height="35"
+          viewBox="0 0 40 40"
+          fill="none"
+          aria-hidden="true"
+        >
+          <rect width="40" height="40" rx="10" fill="#006b52" />
+          <path
+            d="M9 16V9h7m8 0h7v7M9 24v7h7m8 0h7v-7"
+            stroke="white"
+            stroke-width="2.6"
+          />
+          <circle cx="20" cy="20" r="5" fill="#aeedb7" /></svg
+        >ChangeScope
+      </div>
+      <button id="language">中文</button
+      ><a href="https://github.com/2269368806/changescope">GitHub ↗</a>
+    </nav>
+    <main>
+      <section>
+        <div class="tag" data-key="tag"></div>
+        <h1><span data-key="line1"></span><br /><em data-key="line2"></em></h1>
+        <p class="lead" data-key="lead"></p>
+        <div class="buttons">
+          <a
+            class="primary"
+            href="https://github.com/2269368806/changescope/releases/latest/download/changescope.pyz"
+            data-key="get"
+          ></a
+          ><a
+            class="secondary"
+            id="guide"
+            href="https://github.com/2269368806/changescope#try-it-in-30-seconds"
+            data-key="guide"
+          ></a>
+        </div>
+        <p class="caption" data-key="caption"></p>
+      </section>
+      <section class="demo">
+        <div class="top">
+          <div class="meter">
+            <h2 data-key="title"></h2>
+            <span id="badge" class="badge"></span>
+          </div>
+          <p class="sub" data-key="hint"></p>
+          <label class="row"
+            ><input type="checkbox" checked value="src/nav/**" /><strong
+              >src/nav/menu.ts</strong
+            ><small>+8 −3</small></label
+          >
+          <label class="row"
+            ><input type="checkbox" value="src/billing/**" /><strong
+              >src/billing/tax.ts</strong
+            ><small>+1 −1</small></label
+          >
+          <label class="row"
+            ><input type="checkbox" checked value="tests/**" /><strong
+              >tests/menu.spec.ts</strong
+            ><small>+15 −0</small></label
+          >
+        </div>
+        <div class="terminal">
+          <div class="terminaltop">
+            <span data-key="cmd"></span><button id="copy"></button>
+          </div>
+          <pre id="command"></pre>
+          <pre id="result" aria-live="polite"></pre>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <span data-key="more"></span
+      ><a href="https://2269368806.github.io/hunkpaper/" data-key="hunk"></a>
+    </footer>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        boxes = [...document.querySelectorAll("input")];
+      let zh = navigator.language.startsWith("zh");
+      const labels = {
+        tag: ["Local Git review", "本地 Git 审查"],
+        line1: ["A navbar fix", "只改导航栏，"],
+        line2: ["touched billing?", "计税也变了？"],
+        lead: [
+          "Set a boundary for your coding agent. Check staged, unstaged and new files in one command before you commit.",
+          "给 AI 编程任务划定允许修改的目录。提交前用一条命令检查暂存区、工作区和新文件。",
+        ],
+        get: ["Download .pyz ↓", "下载 .pyz ↓"],
+        guide: ["Quick start ↗", "快速开始 ↗"],
+        caption: [
+          "Python 3.10+  ·  Git  ·  No API key",
+          "Python 3.10+  ·  Git  ·  无需 API 密钥",
+        ],
+        title: ["Try a sample diff", "试试示例改动"],
+        hint: [
+          "Check each directory you intended to change. Leave at least one selected.",
+          "勾选本次任务允许修改的目录。至少保留一项。",
+        ],
+        cmd: ["Keep the .pyz one level above your repo", "将 .pyz 放在仓库的上一级目录"],
+        more: ["Want to leave line notes on a patch?", "想给补丁逐行写批注？"],
+        hunk: ["Open Hunkpaper ↗", "打开 Hunkpaper ↗"],
+      };
+      function render() {
+        const i = +zh;
+        document.documentElement.lang = zh ? "zh" : "en";
+        document
+          .querySelectorAll("[data-key]")
+          .forEach((e) => (e.textContent = labels[e.dataset.key][i]));
+        $("language").textContent = zh ? "EN" : "中文";
+        $("guide").href =
+          "https://github.com/2269368806/changescope" +
+          (zh ? "/blob/main/README.zh-CN.md" : "#try-it-in-30-seconds");
+        const selected = boxes.filter((b) => b.checked),
+          errors = boxes.filter((b) => !b.checked);
+        for (const box of boxes)
+          box.disabled = selected.length === 1 && box.checked;
+        $("badge").classList.toggle("ok", !errors.length);
+        $("result").classList.toggle("ok", !errors.length);
+        $("badge").textContent = errors.length
+          ? zh
+            ? errors.length + " 项越界"
+            : errors.length + " outside scope"
+          : zh
+            ? "通过"
+            : "Pass";
+        $("copy").textContent = zh ? "复制" : "Copy";
+        $("command").textContent =
+          "python ../changescope.pyz check " +
+          selected.map((b) => '--only "' + b.value + '"').join(" ");
+        $("result").textContent =
+          (errors.length ? "FAIL" : "PASS") +
+          "   3 files   +24 −4" +
+          errors
+            .map(
+              (b) =>
+                "\n×  " +
+                b.nextElementSibling.textContent +
+                "   [path-outside-scope]",
+            )
+            .join("");
+      }
+      boxes.forEach((b) => (b.onchange = render));
+      $("language").onclick = () => {
+        zh = !zh;
+        render();
+      };
+      $("copy").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText($("command").textContent);
+          $("copy").textContent = zh ? "已复制" : "Copied";
+        } catch {
+          getSelection().selectAllChildren($("command"));
+          $("copy").textContent = "Ctrl/Cmd+C";
+        }
+      };
+      render();
+    </script>
+  </body>
+</html>
