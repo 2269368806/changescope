@@ -1,0 +1,6 @@
+- id: changescope
+  name: ChangeScope
+  description: Check staged changes against a ChangeScope policy
+  entry: changescope check --staged
+  language: python
+  pass_filenames: false

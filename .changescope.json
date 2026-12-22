@@ -1,0 +1,8 @@
+{
+  "max_files": 40,
+  "max_added_lines": 2500,
+  "max_deleted_lines": 1000,
+  "require_tests_when": ["src/**"],
+  "require_changelog_when": ["src/**"],
+  "todo_scan": true
+}

@@ -1,0 +1,27 @@
+name: ChangeScope
+description: Review the changed files against a policy from the base commit
+author: 2269368806
+branding:
+  color: green
+  icon: target
+inputs:
+  base:
+    description: Base commit available in the checkout
+    default: ${{ github.event.pull_request.base.sha }}
+  strict:
+    description: Fail on warnings
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Review changed files
+      shell: bash
+      env:
+        BASE: ${{ inputs.base }}
+        STRICT: ${{ inputs.strict }}
+        PYTHONUTF8: '1'
+      run: |
+        set -euo pipefail
+        args=(--base "$BASE" --policy-ref "$BASE" --format github)
+        if [[ "$STRICT" == "true" ]]; then args+=(--strict); fi
+        python -I "$GITHUB_ACTION_PATH/action.py" "${args[@]}"

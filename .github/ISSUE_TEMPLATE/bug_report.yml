@@ -1,0 +1,24 @@
+name: Bug report
+description: Report a reproducible ChangeScope problem
+labels: [bug]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Include the command and the observed output. Remove any secrets first.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ChangeScope version
+      placeholder: 0.1.0
+    validations:
+      required: true
