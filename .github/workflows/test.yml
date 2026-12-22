@@ -10,7 +10,7 @@ jobs:
         include:
           - {os: ubuntu-latest, python: '3.10'}
           - {os: windows-latest, python: '3.13'}
-          - {os: macos-latest, python: '3.14'}
+          - {os: macos-15-intel, python: '3.14'}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -25,3 +25,18 @@ jobs:
       - uses: ./
         with:
           base: ${{ github.sha }}
+      - name: Check a real out-of-scope edit with the installed command
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p sample/nav sample/billing
+          echo edit > sample/billing/example.txt
+          status=0
+          changescope check --only 'sample/nav/**' --format json > "$RUNNER_TEMP/result.json" || status=$?
+          test "$status" -eq 1
+          python - "$RUNNER_TEMP/result.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1]) as report:
+              findings = json.load(report)["findings"]
+          assert any(f["code"] == "path-outside-scope" and f["path"] == "sample/billing/example.txt" for f in findings)
+          PY
